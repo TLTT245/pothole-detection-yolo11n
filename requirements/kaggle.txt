@@ -1,0 +1,2 @@
+# Kaggle images already ship torch/torchvision (CUDA), numpy, Pillow, PyYAML, pandas, matplotlib.
+ultralytics==8.4.178

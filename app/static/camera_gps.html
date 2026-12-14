@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camera + GPS | Phát hiện ổ gà</title>
+<style>
+:root {color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf2f9}
+header{padding:14px 15px 10px;background:#101b30}
+h1{font-size:18px;margin:0 0 5px}
+.desc{color:#b5c5de;font-size:12px;line-height:1.45}
+.panel{padding:11px 13px;background:#17243a;margin:9px 10px;border-radius:12px}
+label{display:block;font-size:12px;color:#cbd5e1;margin-bottom:5px}
+input{width:100%;color:#f9fafb;background:#0e1728;border:1px solid #53647b;border-radius:8px;padding:11px;font-size:14px}
+button{border:0;border-radius:9px;padding:12px 14px;font-size:14px;font-weight:700;color:white;background:#2563eb;cursor:pointer}
+button.secondary{background:#475569}
+button:disabled{opacity:.55;cursor:default}
+select{width:100%;color:#f9fafb;background:#0e1728;border:1px solid #53647b;border-radius:8px;padding:11px;font-size:14px}
+.hint{font-size:12px;color:#a9bedb;margin-top:6px;line-height:1.5}
+.pill{display:inline-block;border:1px solid #475569;padding:3px 7px;border-radius:999px;font-size:11px;color:#cbd5e1}
+.actions{display:flex;gap:8px;margin-top:9px}.actions button{flex:1}
+.status{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.stat{padding:8px;background:#0e1728;border-radius:8px;font-size:12px;min-width:0;overflow-wrap:anywhere}
+.stat strong{display:block;color:#93c5fd;margin-bottom:3px}
+.full{grid-column:1/-1}
+#videoArea{margin:9px 10px 13px;background:#020617;border-radius:12px;overflow:hidden;border:1px solid #35445b;min-height:42vh;position:relative}
+#videoFrame{width:100%;height:53vh;border:0;background:#020617;display:block}
+.notice{padding:11px 13px;font-size:12px;line-height:1.5;color:#cbd5e1}
+.notice b{color:#facc15}
+small{color:#94a3b8}
+</style>
+</head>
+<body>
+<header>
+<h1>Camera + GPS · Giám sát ổ gà</h1>
+<div class="desc">Một trang Safari: camera phát bằng VDO.Ninja và GPS gửi tới phần mềm trên laptop (app.gps_live). Video không bị chèn tọa độ.</div>
+</header>
+<section class="panel">
+<label for="publishUrl">Dán <b>đường dẫn phát camera</b> VDO.Ninja đang hoạt động trên iPhone (URL có <code>push=</code>)</label>
+<input id="publishUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://vdo.ninja/?push=STREAM_ID&amp;...">
+<div style="margin-top:12px">
+<label for="videoProfile">Chất lượng truyền hình (cấu hình tại iPhone trước khi phát)</label>
+<select id="videoProfile">
+<option value="balanced" selected>Cân bằng · tối đa 720p / 15 FPS / 1,2 Mbps</option>
+<option value="low">Ưu tiên ổn định · tối đa 360p / 15 FPS / 0,5 Mbps</option>
+<option value="high">Ưu tiên chi tiết · tối đa 720p / 24 FPS / 2,0 Mbps</option>
+<option value="original">Giữ nguyên tham số link VDO.Ninja</option>
+</select>
+<div class="hint" id="profileInfo">Bắt đầu ở chế độ Cân bằng. Nếu còn giật, đổi sang Ưu tiên ổn định rồi nhấn Bắt đầu lại. 360p có thể làm giảm độ chính xác phát hiện ổ gà nhỏ.</div>
+</div>
+<label style="display:flex;align-items:center;gap:8px;margin:9px 0 0">
+<input id="showStats" type="checkbox" style="width:auto" />
+Hiện thống kê WebRTC (kiểm tra mất gói, relay)</label>
+
+<div class="actions">
+<button id="startBtn" type="button">Bắt đầu Camera + GPS</button>
+<button id="stopBtn" type="button" class="secondary" disabled>Dừng</button>
+</div>
+<div class="status" aria-live="polite">
+<div class="stat"><strong>Camera</strong><span id="cameraStatus">Chưa khởi động</span></div>
+<div class="stat"><strong>GPS</strong><span id="gpsStatus">Chưa khởi động</span></div>
+<div class="stat"><strong>Độ chính xác</strong><span id="accuracy">--</span></div>
+<div class="stat"><strong>Tuổi mẫu GPS</strong><span id="gpsAge">--</span></div>
+<div class="stat full"><strong>Đồng bộ</strong><span id="syncStatus">Chưa có dữ liệu</span></div>
+<div class="stat full"><strong>Tọa độ trên iPhone</strong><span id="coordinates">--</span></div>
+</div>
+</section>
+<div id="videoArea">
+<iframe id="videoFrame" title="VDO.Ninja camera publisher"
+ allow="camera *; microphone *; autoplay *; fullscreen *; picture-in-picture *; screen-wake-lock *"
+ referrerpolicy="no-referrer" allowfullscreen></iframe>
+</div>
+<div class="notice">Giảm bitrate làm nhẹ đường truyền 5G nhưng không chữa mất sóng hoặc đường đi TURN xa. Nếu VDO.Ninja hiện nút <b>Start</b> hoặc yêu cầu chọn camera, hãy thao tác ngay trong khung video. Giữ Safari và trang này ở phía trước, màn hình không khóa. Hai trạng thái GPS và video cần được kiểm tra độc lập trên laptop. Đây là vị trí iPhone, chưa phải tâm ổ gà.</div>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const state = { active:false, watchId:null, latest:null, lastSentPhoneTs:0, sending:false, timer:null, fallbackBusy:false };
+const MAX_POSITION_AGE_MS = 5000; // loại bỏ tọa độ lấy từ cache quá 5 giây
+const SEND_INTERVAL_MS = 1000;
+const REFRESH_IF_OLDER_MS = 1800;
+function status(id,msg){$(id).textContent=msg;}
+function fmtAge(ts){return ((Date.now()-ts)/1000).toFixed(1)+' giây';}
+function readPublishUrl(){
+  const raw=$('publishUrl').value.trim();
+  let url;
+  try {url=new URL(raw);} catch {throw new Error('Hãy dán URL VDO.Ninja đầy đủ, bắt đầu bằng https://');}
+  if(url.protocol !== 'https:') throw new Error('URL camera phải dùng HTTPS');
+  if(!url.searchParams.has('push') || !url.searchParams.get('push')) throw new Error('URL phải chứa tham số push=... (đường dẫn phát, không phải view=...)');
+  if(url.username || url.password) throw new Error('URL không được chứa user/password trong phần địa chỉ');
+  return url;
+}
+// Các thông số VDO.Ninja chính thức cho URL phía phát (&push).
+// width/height là GIỚI HẠN TRÊN, không bảo đảm camera luôn dùng đúng độ phân giải.
+// Đơn vị ovb/mvb: kbps; maxframerate mềm, cho phép FPS thấp hơn.
+const VIDEO_PROFILES = Object.freeze({
+  balanced:{width:'1280',height:'720',maxframerate:'15',ovb:'1200',mvb:'1500'},
+  low:{width:'640',height:'360',maxframerate:'15',ovb:'500',mvb:'700'},
+  high:{width:'1280',height:'720',maxframerate:'24',ovb:'2000',mvb:'2500'}
+});
+function preparePublishUrl(originalUrl){
+  const url=new URL(originalUrl.toString());
+  // Người dùng có thể giữ nguyên URL gốc (kể cả cấu hình trước đây).
+  const profile=$('videoProfile').value;
+  if(profile!=='original'){
+    // Chỉ tác động nhóm tham số chất lượng, không thay đổi push ID/password/host.
+    for(const p of ['quality','fps','framerate','maxframerate','width','height',
+                    'w','h','outboundvideobitrate','maxvideobitrate','ovb','mvb']){
+      url.searchParams.delete(p);
+    }
+    const v=VIDEO_PROFILES[profile];
+    if(!v) throw new Error('Chế độ video không hợp lệ');
+    for(const [k,value] of Object.entries(v)) url.searchParams.set(k,value);
+  }
+  if($('showStats').checked)url.searchParams.set('stats','');
+  return url;
+}
+$('videoProfile').addEventListener('change',()=>{
+  const v=$('videoProfile').value;
+  status('profileInfo',v==='low'?'360p / 15 FPS: tiết kiệm dữ liệu nhất; có thể bỏ sót ổ gà nhỏ.'
+    :v==='balanced'?'720p / 15 FPS: ưu tiên giữ chi tiết mặt đường, giảm bitrate so với mặc định.'
+    :v==='high'?'720p / 24 FPS: chỉ dùng nếu 5G đủ ổn định; cần nhiều băng thông hơn.'
+    :'Giữ nguyên URL đã dán, không áp giới hạn mới.');
+});
+
+function onPosition(p){
+  if(!state.active) return;
+  const c=p.coords;
+  const sample={latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,timestamp:new Date(p.timestamp).toISOString(),epochMs:p.timestamp};
+  if(!Number.isFinite(sample.latitude)||!Number.isFinite(sample.longitude)||!Number.isFinite(sample.accuracy)) return;
+  if(!state.latest || sample.epochMs>=state.latest.epochMs) state.latest=sample;
+  status('coordinates',`${c.latitude.toFixed(7)}, ${c.longitude.toFixed(7)}`);
+  status('accuracy',c.accuracy.toFixed(1)+' m');
+  status('gpsAge',fmtAge(state.latest.epochMs));
+}
+function onGpsError(e){if(state.active) status('gpsStatus',`Lỗi ${e.code}: ${e.message}`);}
+async function sendFresh(){
+  if(!state.active||state.sending||!state.latest) return;
+  const s=state.latest;
+  const age=Date.now()-s.epochMs;
+  status('gpsAge',fmtAge(s.epochMs));
+  if(age < -2000 || age>MAX_POSITION_AGE_MS){status('gpsStatus','GPS cũ; đang yêu cầu vị trí mới');return;}
+  if(s.epochMs<=state.lastSentPhoneTs)return; // tuyệt đối không nhân bản vị trí cũ thành nhiều mẫu GPS mới
+  state.sending=true;
+  try{
+    const r=await fetch('/api/gps',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({latitude:s.latitude,longitude:s.longitude,accuracy:s.accuracy,timestamp:s.timestamp}),
+      cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined
+    });
+    if(!r.ok)throw new Error(`HTTP ${r.status}`);
+    state.lastSentPhoneTs=s.epochMs;
+    status('gpsStatus',`Đã gửi · ${new Date().toLocaleTimeString('vi-VN')}`);
+    status('syncStatus',`GPS đo lúc ${new Date(s.epochMs).toLocaleTimeString('vi-VN')}; gửi về laptop thành công`);
+  }catch(e){if(state.active){status('gpsStatus','Gửi thất bại: '+e.message);status('syncStatus','Kiểm tra tunnel HTTPS / app.gps_live trên laptop');}}
+  finally{state.sending=false;}
+}
+function requestRefresh(){
+  if(!state.active||state.fallbackBusy||!navigator.geolocation)return;
+  if(state.latest&&Date.now()-state.latest.epochMs<REFRESH_IF_OLDER_MS)return;
+  state.fallbackBusy=true;
+  navigator.geolocation.getCurrentPosition(p=>{state.fallbackBusy=false;onPosition(p);}, e=>{state.fallbackBusy=false;onGpsError(e);},{enableHighAccuracy:true,maximumAge:0,timeout:8000});
+}
+async function start(){
+  if(state.active)return;
+  if(!window.isSecureContext){status('gpsStatus','Cần mở trang HTTPS');return;}
+  if(!navigator.geolocation){status('gpsStatus','Safari không hỗ trợ Geolocation');return;}
+  let url;
+  try{url=preparePublishUrl(readPublishUrl());}catch(e){status('cameraStatus',e.message);return;}
+  state.active=true;state.latest=null;state.lastSentPhoneTs=0;
+  $('startBtn').disabled=true;$('stopBtn').disabled=false;$('publishUrl').disabled=true;
+  $('videoProfile').disabled=true;$('showStats').disabled=true;
+  // iOS: người dùng nhấn Start tại trang này, iframe được tạo khi trang vẫn foreground.
+  $('videoFrame').src=url.toString();
+  status('cameraStatus',`Đã mở VDO.Ninja (${ $('videoProfile').value }); nhấn Start trong khung nếu cần`);
+  status('gpsStatus','Đang xin quyền định vị');
+  state.watchId=navigator.geolocation.watchPosition(onPosition,onGpsError,{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+  requestRefresh();
+  state.timer=setInterval(()=>{requestRefresh();sendFresh();if(state.latest)status('gpsAge',fmtAge(state.latest.epochMs));},SEND_INTERVAL_MS);
+}
+function stop(){
+  state.active=false;
+  if(state.watchId!==null){navigator.geolocation.clearWatch(state.watchId);state.watchId=null;}
+  if(state.timer!==null){clearInterval(state.timer);state.timer=null;}
+  state.latest=null;state.fallbackBusy=false;
+  $('videoFrame').removeAttribute('src');
+  $('startBtn').disabled=false;$('stopBtn').disabled=true;$('publishUrl').disabled=false;
+  $('videoProfile').disabled=false;$('showStats').disabled=false;
+  status('cameraStatus','Đã dừng');status('gpsStatus','Đã dừng');status('gpsAge','--');
+}
+$('startBtn').addEventListener('click',start);
+$('stopBtn').addEventListener('click',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.active)status('syncStatus','Trang bị đưa xuống nền; GPS/camera có thể bị dừng');});
+// Có thể điền link phát bằng query camera_url= (được mã hóa URL); không gửi URL này tới GPS API.
+const q=new URLSearchParams(location.search);if(q.has('camera_url'))$('publishUrl').value=q.get('camera_url');
+</script>
+</body>
+</html>

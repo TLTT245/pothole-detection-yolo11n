@@ -1,0 +1,35 @@
+# Training hyper-parameters, identical for every run (paper Bảng 3).
+# Changes w.r.t. the old paper are marked CHANGED with the reason.
+
+ultralytics_version: "8.4.178"   # pinned (same as the Windows inference PC -> .pt files load there)
+
+train:
+  imgsz: 640
+  epochs: 100        # CHANGED from 300: 33 runs x 3 seeds must fit the 30 h Kaggle budget; early stopping
+  patience: 30       #   (patience 30 on validation) stops most small-data runs well before 100 anyway
+  batch: 16
+  optimizer: SGD     # CHANGED: Ultralytics 'auto' silently ignores lr0/momentum (switches to AdamW for
+                     #   short schedules). SGD makes the values below the ones really used.
+  lr0: 0.01
+  lrf: 0.01
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 3
+  deterministic: true
+  cache: ram
+  workers: 2         # two training processes share the 4 Kaggle CPU cores
+  amp: true
+  plots: true
+  # Ultralytics online augmentation (mosaic, HSV, flip, scale, translate) left at library defaults;
+  # the exact values are saved in every run's args.yaml.
+
+eval:
+  conf_fixed: 0.5    # Precision/Recall/F1 reported at this confidence (fixed a priori, as in the paper)
+  iou_match: 0.5     # a prediction is TP if IoU >= 0.5 with an unmatched ground-truth box
+  nms_iou: 0.7       # NMS IoU (Ultralytics default, same for val and predict)
+  batch: 16
+
+models:
+  yolov8n: yolov8n.pt
+  yolo11n: yolo11n.pt
+  yolo12n: yolo12n.pt

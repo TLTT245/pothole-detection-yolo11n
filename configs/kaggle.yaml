@@ -1,0 +1,14 @@
+username: YOUR_KAGGLE_USERNAME
+datasets:
+  tn4: tn4-newdata
+  code: pothole-clean-d
+  public: public-dataset
+  hue: hue-dataset
+  tn5: tn5-newdata
+kernels:
+  '01': notebook1
+  '04': tn4-a
+  '02': notebook3
+  '03': pothole-03-evaluate-test
+  '05': pothole-05-cv
+  '06': pothole-06-tn5

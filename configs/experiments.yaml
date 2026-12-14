@@ -1,0 +1,47 @@
+# Experiment design (structure of the paper kept: Giai đoạn 0-3, Bảng 4-7).
+# All sizes are numbers of ORIGINAL training images. Augmented copies are reported separately.
+#
+# Named sizes (resolved from the registry, see data_tools/make_experiment_data.py::resolve_sizes):
+#   N            = Hue pool_train rounded down to 10  -> TN1/TN2/TN3 and all ratios use the SAME N
+#   N_2H         = 2 x N                              -> 50:50 using every Hue training image
+#   N_H_over_0.3 = N / 0.3                            -> 70:30 using every Hue training image
+# A number can be given instead of a name (e.g. size: 280).
+
+seeds: [42, 123, 2026]         # training seeds; identical list for every configuration
+data_seed: 2026                # sampling + augmentation seed (fixed => same data for every training seed)
+val_frac: 0.30                 # train:valid = 70:30 as in the paper (validation never augmented)
+aug_copies: 2                  # offline augmented copies per TRAIN original (1 original + 2 copies)
+stage_priority: [1, 2, 3, 0]   # run order inside each seed (core reviewer issues first)
+
+configs:
+  # ---- Giai đoạn 0 - Lựa chọn mô hình (Bảng 4). Same data as TN3 => YOLO11n run is shared with TN3.
+  - {id: M_YOLOv8n, stage: 0, table: B4, model: yolov8n, size: N, public_ratio: 0.5}
+  - {id: M_YOLO11n, stage: 0, table: B4, model: yolo11n, size: N, public_ratio: 0.5}
+  - {id: M_YOLO12n, stage: 0, table: B4, model: yolo12n, size: N, public_ratio: 0.5}
+
+  # ---- Giai đoạn 1 - So sánh nguồn dữ liệu (Bảng 5)
+  # TN1_940    : 940 public originals as in the paper (658 train + 282 valid, 70:30)
+  # TN1_Public : same number of originals as TN2/TN3 -> the fair source comparison
+  - {id: TN1_940,    stage: 1, table: B5, model: yolo11n, size: 658, public_ratio: 1.0}
+  - {id: TN1_Public, stage: 1, table: B5, model: yolo11n, size: N, public_ratio: 1.0}
+  - {id: TN2_Hue,    stage: 1, table: B5, model: yolo11n, size: N, public_ratio: 0.0}
+  - {id: TN3_50_50,  stage: 1, table: B5, model: yolo11n, size: N, public_ratio: 0.5}
+
+  # ---- Giai đoạn 2 - Tỷ lệ kết hợp (Bảng 6), same total N for every ratio
+  - {id: R60_40, stage: 2, table: B6, model: yolo11n, size: N, public_ratio: 0.6}
+  - {id: R50_50, stage: 2, table: B6, model: yolo11n, size: N, public_ratio: 0.5}
+  - {id: R40_60, stage: 2, table: B6, model: yolo11n, size: N, public_ratio: 0.4}
+  - {id: R70_30, stage: 2, table: B6, model: yolo11n, size: N, public_ratio: 0.7}
+
+  # ---- Giai đoạn 3 - Quy mô dữ liệu (Bảng 7)
+  # Small scale points come from Giai đoạn 2 (R50_50, R70_30 at size N).
+  # S_50_50_2H vs S_70_30_2H : same size, different ratio  -> isolates the ratio effect
+  # S_70_30_2H vs S_70_30_XL : same ratio, different size  -> isolates the scale effect
+  - {id: S_50_50_N,  stage: 3, table: B7, model: yolo11n, size: N,            public_ratio: 0.5}
+  - {id: S_70_30_N,  stage: 3, table: B7, model: yolo11n, size: N,            public_ratio: 0.7}
+  - {id: S_50_50_2H, stage: 3, table: B7, model: yolo11n, size: N_2H,         public_ratio: 0.5}
+  - {id: S_70_30_2H, stage: 3, table: B7, model: yolo11n, size: N_2H,         public_ratio: 0.7}
+  - {id: S_70_30_XL, stage: 3, table: B7, model: yolo11n, size: N_H_over_0.3, public_ratio: 0.7}
+
+# Optional overrides of augmentation parameters (defaults in data_tools/augment.py)
+augmentation: {}

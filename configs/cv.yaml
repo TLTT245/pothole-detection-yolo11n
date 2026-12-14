@@ -1,0 +1,32 @@
+# Kiểm định chéo theo nhóm (khóa luận, chương 3 – xác nhận kết luận Giai đoạn 1–3).
+#
+# Mỗi fold f:  test = fold f  |  kiểm định trong (dừng sớm + chọn best.pt) = fold (f+1) mod K  |  train Huế = 3 fold còn lại
+# Tập kiểm định trong là ẢNH HUẾ và DÙNG CHUNG cho mọi cấu hình của fold -> hết khác biệt "valid 107 / 113" của bài báo.
+# Ảnh công khai không chia fold: chỉ dùng để huấn luyện, lấy từ public pool_train với cùng hoán vị như bài báo.
+#
+# Kích thước (số ẢNH GỐC):
+#   N    = số ảnh Huế train nhỏ nhất trong K fold, làm tròn xuống bội số 10 (để mọi fold dùng cùng N)
+#   N_2H = 2 x N  (50:50 dùng toàn bộ N ảnh Huế + N ảnh công khai)
+# Có thể ghi số cụ thể thay cho tên (vd. size: 250).
+
+k_folds: 5
+fold_seed: 2026          # chia fold (không phụ thuộc kết quả mô hình)
+inner_val_offset: 1      # fold kiểm định trong = (f + 1) mod K
+data_seed: 2026          # lấy mẫu + tăng cường (giống bài báo)
+aug_copies: 2            # 1 ảnh gốc + 2 bản tăng cường, chỉ trên train (giống bài báo)
+seeds: [42]              # 1 seed x 5 fold; thêm 123 nếu còn quota GPU (số lần chạy x2)
+sizes: {N: 250, N_2H: 500}   # cố định bằng bài báo để so sánh trực tiếp; nếu fold nào có < 250 ảnh Huế train
+                             # notebook dừng ngay và báo lỗi (khi đó xóa dòng này để dùng N tự tính)
+
+configs:
+  - {id: TN1_Public, model: yolo11n, size: N,    public_ratio: 1.0}
+  - {id: TN2_Hue,    model: yolo11n, size: N,    public_ratio: 0.0}
+  - {id: R70_30,     model: yolo11n, size: N,    public_ratio: 0.7}
+  - {id: R60_40,     model: yolo11n, size: N,    public_ratio: 0.6}
+  - {id: R50_50,     model: yolo11n, size: N,    public_ratio: 0.5}   # = TN3
+  - {id: R40_60,     model: yolo11n, size: N,    public_ratio: 0.4}
+  - {id: S_50_50_2H, model: yolo11n, size: N_2H, public_ratio: 0.5}
+
+reference_config: TN2_Hue   # so sánh cặp (cùng fold) với cấu hình này
+
+augmentation: {}            # giữ mặc định data_tools/augment.py (giống bài báo)

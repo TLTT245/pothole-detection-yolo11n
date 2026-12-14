@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>GPS Receiver</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 500px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 17px;
+            background: #1677ff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+        }
+
+        #status {
+            margin-top: 20px;
+            color: #555;
+        }
+
+        .data {
+            line-height: 1.8;
+            margin-top: 20px;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>GPS Tracker</h2>
+
+    <p>Thiết bị đang sử dụng GPS của iPhone.</p>
+
+    <button onclick="startGPS()">Bắt đầu gửi GPS</button>
+    <button onclick="stopGPS()">Dừng GPS</button>
+
+    <div id="status">Chưa bắt đầu.</div>
+
+    <div class="data">
+        <p>Latitude: <b id="lat">--</b></p>
+        <p>Longitude: <b id="lon">--</b></p>
+        <p>Accuracy: <b id="accuracy">--</b></p>
+        <p>Thời gian: <b id="time">--</b></p>
+    </div>
+</div>
+
+<script>
+    let watchId = null;
+
+    function startGPS() {
+        if (!navigator.geolocation) {
+            document.getElementById("status").innerText =
+                "Trình duyệt không hỗ trợ GPS.";
+            return;
+        }
+
+        if (watchId !== null) {
+            return;
+        }
+
+        document.getElementById("status").innerText =
+            "Đang yêu cầu quyền truy cập GPS...";
+
+        watchId = navigator.geolocation.watchPosition(
+            async function(position) {
+
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+                const accuracy = position.coords.accuracy;
+
+                const timestamp = new Date(
+                    position.timestamp
+                ).toISOString();
+
+                document.getElementById("lat").innerText =
+                    latitude.toFixed(7);
+
+                document.getElementById("lon").innerText =
+                    longitude.toFixed(7);
+
+                document.getElementById("accuracy").innerText =
+                    accuracy.toFixed(1) + " m";
+
+                document.getElementById("time").innerText =
+                    timestamp;
+
+                try {
+                    const response = await fetch("/api/gps", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            latitude: latitude,
+                            longitude: longitude,
+                            accuracy: accuracy,
+                            timestamp: timestamp
+                        })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("HTTP " + response.status);
+                    }
+
+                    document.getElementById("status").innerText =
+                        "Đang gửi GPS thành công.";
+
+                } catch (error) {
+                    document.getElementById("status").innerText =
+                        "Không gửi được GPS: " + error.message;
+                }
+            },
+
+            function(error) {
+                document.getElementById("status").innerText =
+                    "Lỗi GPS: " + error.message;
+            },
+
+            {
+                enableHighAccuracy: true,
+                maximumAge: 1000,
+                timeout: 15000
+            }
+        );
+    }
+
+    function stopGPS() {
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+
+        document.getElementById("status").innerText =
+            "Đã dừng gửi GPS.";
+    }
+</script>
+
+</body>
+</html>

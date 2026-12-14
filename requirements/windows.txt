@@ -1,0 +1,11 @@
+# Windows PC = inference only (CPU). Same Ultralytics version as training so best.pt loads unchanged.
+ultralytics==8.4.178
+opencv-python>=4.9
+numpy
+PyYAML
+# Camera điện thoại qua VDO.Ninja (app/phone_receiver.py, SDK nằm sẵn trong app/vdoninja)
+aiortc>=1.9
+websockets>=12
+cryptography>=41
+# Tùy chọn: tăng tốc trên CPU Intel (app --openvino)
+# openvino

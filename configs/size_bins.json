@@ -1,0 +1,18 @@
+{
+  "metric": "box area / image area",
+  "edges": [
+    0.004515021592666667,
+    0.017928881897999998
+  ],
+  "labels": [
+    "nhỏ",
+    "vừa",
+    "lớn"
+  ],
+  "n_boxes": 854,
+  "source": [
+    "data/hue_clean/labels"
+  ],
+  "ids_filter": null,
+  "note": "tertiles of ground-truth box areas, fixed before looking at any model result"
+}
