@@ -46,6 +46,20 @@ The model in `models/` adds new field photos to the Hue data. It reaches 75.0 mA
 
 `app/` runs on images, video, webcam or a phone camera (WebRTC). It skips blurred or shaky frames, tracks potholes with BoT-SORT, logs each one once, and can place them on a map from a GPX file. `tools/mark_video_gt.py` and `tools/eval_video_events.py` score the log per pothole: recall, false alarms per minute and duplicate counts.
 
+## Project structure
+
+| Folder | Contents |
+|---|---|
+| [`data_tools/`](data_tools) | Dataset audit, cleaning, grouping, splitting and leakage checks |
+| [`src/`](src) | Training, evaluation, metrics and result tables |
+| [`tools/`](tools) | Labelling, video scoring, error analysis and benchmarks |
+| [`app/`](app) | Detection and tracking application |
+| `kaggle/` | Notebooks: 01 prepare data, 02 train, 03 evaluate, 04 field photos, 05 cross-validation, 06 wet roads |
+| `configs/` | Experiment, training and cross-validation settings |
+| `reports/` | Generated result tables (Vietnamese) |
+| `docs/` | Labelling guide for wet roads (Vietnamese) |
+| `models/` | YOLO11n weights used by the app |
+
 ## Usage
 
 ```bash
